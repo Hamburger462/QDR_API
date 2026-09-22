@@ -32,13 +32,13 @@ namespace QDR_Server.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<UserDTO>> GetById(Guid id)
         {
-            var (users, status) = await userService.GetUserById(id);
+            var (user, status) = await userService.GetUserById(id);
 
             switch (status) {
                 case UserOperationStatus.UserNotFound:
                     return NotFound();
                 case UserOperationStatus.Success:
-                    return Ok(users);
+                    return Ok(user);
                 default:
                     return BadRequest();
             }
@@ -110,11 +110,11 @@ namespace QDR_Server.Controllers
         [HttpGet("me")]
         public async Task<ActionResult<UserDTO>> GetCurrentUser()
         {
-            var userId = base.User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            var userId = base.User.FindFirstValue("userId");
             if(userId == null) return NotFound();
             if(Guid.TryParse(userId, out var result))
             {
-                var user = await userService.GetUserById(result);
+                var (user, status) = await userService.GetUserById(result);
                 return Ok(user);
             }
             else return BadRequest();
