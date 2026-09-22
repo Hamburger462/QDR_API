@@ -96,6 +96,12 @@ namespace QDR_Server
                 }))
             );
 
+            var appUrl = "http://localhost:3000";
+
+            builder.Services.AddCors(options => 
+                options.AddDefaultPolicy(policy => policy.WithOrigins(appUrl).AllowAnyHeader().AllowAnyMethod().AllowCredentials())
+            );
+
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
@@ -107,7 +113,12 @@ namespace QDR_Server
                 app.UseSwaggerUI();
             }
 
-            app.UseHttpsRedirection();
+            if (!app.Environment.IsDevelopment())
+            {
+                app.UseHttpsRedirection();
+            }
+
+            app.UseCors();
 
             app.UseAuthentication();
 
