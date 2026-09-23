@@ -58,7 +58,7 @@ namespace QDR_Server.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Categories");
+                    b.ToTable("Categories", (string)null);
                 });
 
             modelBuilder.Entity("QDR_Server.Models.Event", b =>
@@ -98,7 +98,7 @@ namespace QDR_Server.Migrations
 
                     b.HasIndex("OrganizationID");
 
-                    b.ToTable("Events");
+                    b.ToTable("Events", (string)null);
                 });
 
             modelBuilder.Entity("QDR_Server.Models.Organization", b =>
@@ -127,7 +127,7 @@ namespace QDR_Server.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Organizations");
+                    b.ToTable("Organizations", (string)null);
                 });
 
             modelBuilder.Entity("QDR_Server.Models.User", b =>
@@ -167,7 +167,7 @@ namespace QDR_Server.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("QDR_Server.Models.UserOrganization", b =>
@@ -185,7 +185,7 @@ namespace QDR_Server.Migrations
 
                     b.HasIndex("OrganizationId");
 
-                    b.ToTable("UserOrganizations");
+                    b.ToTable("UserOrganizations", (string)null);
                 });
 
             modelBuilder.Entity("CategoryEvent", b =>

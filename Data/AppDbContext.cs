@@ -22,12 +22,14 @@ namespace QDR_Server.Data
             modelBuilder.Entity<UserOrganization>()
                 .HasOne(uo => uo.User)
                 .WithMany(u => u.UserOrganizations)
-                .HasForeignKey(uo => uo.UserId);
+                .HasForeignKey(uo => uo.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<UserOrganization>()
                 .HasOne(uo => uo.Organization)
                 .WithMany(o => o.UserOrganizations)
-                .HasForeignKey(uo => uo.OrganizationId);
+                .HasForeignKey(uo => uo.OrganizationId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // Organization → Events (one-to-many)
             modelBuilder.Entity<Event>()

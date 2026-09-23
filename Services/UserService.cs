@@ -107,11 +107,26 @@ namespace QDR_Server.Services
 
         public async Task<UserOperationStatus> DeleteUser(Guid id)
         {
-            var user = await context.Users.FindAsync(id);
-            if (user is null) return UserOperationStatus.UserNotFound;
+            var user = await context.Users
+                .Include(u => u.UserOrganizations)
+                .ThenInclude(uo => uo.Organization)
+                .ThenInclude(o => o!.UserOrganizations)
+                .FirstOrDefaultAsync(u => u.Id == id);
 
+            if (user is null)
+            return UserOperationStatus.UserNotFound;
+
+            var orgsToDelete = user.UserOrganizations
+                .Where(uo => uo.Position == OrganizationPosition.Owner)
+                .Select(uo => uo.Organization!)
+                .Where(org => org.UserOrganizations.Count == 1)
+                .ToList();
+
+            context.Organizations.RemoveRange(orgsToDelete);
             context.Users.Remove(user);
+
             await context.SaveChangesAsync();
+
             return UserOperationStatus.Success;
         }
     }

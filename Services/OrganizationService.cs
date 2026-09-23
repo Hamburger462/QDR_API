@@ -16,6 +16,7 @@ namespace QDR_Server.Services
         {
             var orgs = await context.Organizations.Select(
                 o => new OrganizationDTO { 
+                    Id = o.Id,
                     Name = o.Name,
                     Email = o.Email,
                     Description = o.Description,
@@ -31,6 +32,7 @@ namespace QDR_Server.Services
             var org = await context.Organizations.Select(o => 
             new OrganizationDTO
             {
+                Id = o.Id,
                 Name = o.Name,
                 Email = o.Email,
                 Description = o.Description,
@@ -78,7 +80,7 @@ namespace QDR_Server.Services
         public Organization CreateDefaultOrg(string name, string email)
         {
             return new Organization { 
-                Name = name,
+                Name = $"{name}'s Organization",
                 Email = email,
                 Description = ""
             };

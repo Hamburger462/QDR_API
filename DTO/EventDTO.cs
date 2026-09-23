@@ -1,5 +1,12 @@
 ﻿namespace QDR_Server.DTO
 {
+    public class EventDTO
+    {
+        public required string Name { get; set; }
+        public string? Description { get; set; }
+        public required DateTime Date { get; set; }
+        public required string Location { get; set; }
+    }
     public class CreateEventDTO
     {
         public required string Name { get; set; }
@@ -15,12 +22,5 @@
         public DateTime? Date { get; set; }
         public string? Location { get; set; }
         public Guid? OrganizationID { get; set; }
-    }
-    public class EventDTO
-    {
-        public required string Name { get; set; }
-        public string? Description { get; set; }
-        public required DateTime Date { get; set; }
-        public required string Location { get; set; }
     }
 }
