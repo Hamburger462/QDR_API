@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
-using QDR_Server.DTO;
-using QDR_Server.Services;
+using QDR_Server.Data.DTO;
+using QDR_Server.Services.CRUD;
 
-namespace QDR_Server.Controllers{
+namespace QDR_Server.Controllers.CRUD{
     [Route("api/[controller]")]
     [ApiController]
     public class OrgsController(OrganizationService orgService) : ControllerBase

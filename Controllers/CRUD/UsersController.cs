@@ -1,12 +1,11 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
-using QDR_Server.DTO;
-using QDR_Server.Services;
+using QDR_Server.Data.DTO;
+using QDR_Server.Services.CRUD;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 
-namespace QDR_Server.Controllers
+namespace QDR_Server.Controllers.CRUD
 {
     [Route("api/[controller]")]
     [ApiController]
@@ -110,7 +109,7 @@ namespace QDR_Server.Controllers
         [HttpGet("me")]
         public async Task<ActionResult<UserDTO>> GetCurrentUser()
         {
-            var userId = base.User.FindFirstValue("userId");
+            var userId = User.FindFirstValue("userId");
             if(userId == null) return NotFound();
             if(Guid.TryParse(userId, out var result))
             {

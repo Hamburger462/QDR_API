@@ -1,4 +1,4 @@
-﻿namespace QDR_Server.DTO
+﻿namespace QDR_Server.Data.DTO
 {
     public record UserDTO(
     Guid Id,

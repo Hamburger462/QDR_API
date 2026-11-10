@@ -1,4 +1,4 @@
-﻿namespace QDR_Server.Models
+﻿namespace QDR_Server.Data.Models
 {
     public class Event
     {

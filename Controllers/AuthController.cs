@@ -1,13 +1,15 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using QDR_Server.Services;
-using QDR_Server.DTO;
-using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using QDR_Server.Services.CRUD;
+using QDR_Server.Services.Token;
+using QDR_Server.Data.DTO;
 
 
 namespace QDR_Server.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [AllowAnonymous]
     public class AuthController(TokenService tokenService, UserService userService) : ControllerBase
     {
         [HttpPost("register")]

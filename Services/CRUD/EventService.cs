@@ -1,10 +1,10 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using QDR_Server.Data;
-using QDR_Server.DTO;
-using QDR_Server.Models;
+using QDR_Server.Data.DTO;
+using QDR_Server.Data.Models;
+using QDR_Server.Services.OrgPermissions;
 
-namespace QDR_Server.Services
+namespace QDR_Server.Services.CRUD
 {
     public enum EventOperationStatus
     {

@@ -1,9 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using QDR_Server.Data;
-using QDR_Server.DTO;
-using QDR_Server.Models;
+using QDR_Server.Data.DTO;
+using QDR_Server.Data.Models;
 
-namespace QDR_Server.Services
+namespace QDR_Server.Services.CRUD
 {
     // Status codes
     public enum UserOperationStatus

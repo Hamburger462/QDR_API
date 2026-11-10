@@ -1,14 +1,14 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
-using QDR_Server.DTO;
-using QDR_Server.DTO.ResponseMessages;
-using QDR_Server.Services;
+using QDR_Server.Data.DTO;
+using QDR_Server.Data.ResponseMessages;
+using QDR_Server.Services.CRUD;
 using System.Security.Claims;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
-namespace QDR_Server.Controllers
+namespace QDR_Server.Controllers.CRUD
 {
     [Route("api/[controller]")]
     [ApiController]
@@ -51,7 +51,7 @@ namespace QDR_Server.Controllers
         [HttpPost]
         public async Task<ActionResult> Create([FromBody] CreateEventDTO dto)
         {
-            var userId = base.User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            var userId = User.FindFirstValue(JwtRegisteredClaimNames.Sub);
             if (userId == null) {
                 return NotFound();
             }

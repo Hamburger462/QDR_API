@@ -1,11 +1,10 @@
-﻿// Services/TokenService.cs
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
-using QDR_Server.Models;
+using QDR_Server.Data.Models;
 
-namespace QDR_Server.Services
+namespace QDR_Server.Services.Token
 {
     public class TokenService
     {

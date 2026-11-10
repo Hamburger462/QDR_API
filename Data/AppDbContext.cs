@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using QDR_Server.Models;
+using QDR_Server.Data.Models;
 
 namespace QDR_Server.Data
 {
