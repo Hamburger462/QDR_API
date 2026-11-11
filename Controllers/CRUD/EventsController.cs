@@ -51,10 +51,12 @@ namespace QDR_Server.Controllers.CRUD
         [HttpPost]
         public async Task<ActionResult> Create([FromBody] CreateEventDTO dto)
         {
-            var userId = User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-            if (userId == null) {
+            var userId = GetUserId();
+            if (userId == null)
+            {
                 return NotFound();
             }
+
             var status = await eventService.CreateEvent(dto, userId);
             switch (status)
             {
@@ -72,7 +74,14 @@ namespace QDR_Server.Controllers.CRUD
         [HttpPut("{id}")]
         public async Task<ActionResult> Update(Guid id, [FromBody] UpdateEventDTO dto)
         {
-            var status = await eventService.UpdateEvent(id, dto);
+            var userId = GetUserId();
+            if (userId == null)
+            {
+                return NotFound();
+            }
+
+            var status = await eventService.UpdateEvent(id, dto, userId);
+
             switch (status)
             {
                 case EventOperationStatus.OrganizationNotFound:
@@ -89,7 +98,13 @@ namespace QDR_Server.Controllers.CRUD
         [HttpDelete("{id}")]
         public async Task<ActionResult> Delete(Guid id)
         {
-            var status = await eventService.DeleteEvent(id);
+            var userId = GetUserId();
+            if (userId == null)
+            {
+                return NotFound();
+            }
+
+            var status = await eventService.DeleteEvent(id, userId);
             switch (status)
             {
                 case EventOperationStatus.EventNotFound:
@@ -99,6 +114,13 @@ namespace QDR_Server.Controllers.CRUD
                 default:
                     return BadRequest();
             }
+        }
+
+        private string? GetUserId()
+        {
+            var userId = User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            if (userId == null) return null;
+            return userId;
         }
     }
 }

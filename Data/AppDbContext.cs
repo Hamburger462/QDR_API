@@ -68,6 +68,8 @@ namespace QDR_Server.Data
 
             // Setting User role default values
             modelBuilder.Entity<User>().Property(u => u.Role).HasDefaultValue("Member");
+
+            modelBuilder.Entity<Event>().Property(e => e.Status).HasDefaultValue("Ongoing");
         }
     }
 }

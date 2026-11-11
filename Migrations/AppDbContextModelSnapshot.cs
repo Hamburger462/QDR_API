@@ -17,7 +17,7 @@ namespace QDR_Server.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.20")
+                .HasAnnotation("ProductVersion", "9.0.22")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -37,7 +37,7 @@ namespace QDR_Server.Migrations
                     b.ToTable("EventCategories", (string)null);
                 });
 
-            modelBuilder.Entity("QDR_Server.Models.Category", b =>
+            modelBuilder.Entity("QDR_Server.Data.Models.Category", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -58,10 +58,10 @@ namespace QDR_Server.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Categories", (string)null);
+                    b.ToTable("Categories");
                 });
 
-            modelBuilder.Entity("QDR_Server.Models.Event", b =>
+            modelBuilder.Entity("QDR_Server.Data.Models.Event", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -92,16 +92,21 @@ namespace QDR_Server.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("Ongoing");
+
+                    b.Property<int>("Visibility")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
                     b.HasIndex("OrganizationID");
 
-                    b.ToTable("Events", (string)null);
+                    b.ToTable("Events");
                 });
 
-            modelBuilder.Entity("QDR_Server.Models.Organization", b =>
+            modelBuilder.Entity("QDR_Server.Data.Models.Organization", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -127,10 +132,10 @@ namespace QDR_Server.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Organizations", (string)null);
+                    b.ToTable("Organizations");
                 });
 
-            modelBuilder.Entity("QDR_Server.Models.User", b =>
+            modelBuilder.Entity("QDR_Server.Data.Models.User", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -167,10 +172,10 @@ namespace QDR_Server.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("QDR_Server.Models.UserOrganization", b =>
+            modelBuilder.Entity("QDR_Server.Data.Models.UserOrganization", b =>
                 {
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -185,27 +190,27 @@ namespace QDR_Server.Migrations
 
                     b.HasIndex("OrganizationId");
 
-                    b.ToTable("UserOrganizations", (string)null);
+                    b.ToTable("UserOrganizations");
                 });
 
             modelBuilder.Entity("CategoryEvent", b =>
                 {
-                    b.HasOne("QDR_Server.Models.Category", null)
+                    b.HasOne("QDR_Server.Data.Models.Category", null)
                         .WithMany()
                         .HasForeignKey("CategoriesId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("QDR_Server.Models.Event", null)
+                    b.HasOne("QDR_Server.Data.Models.Event", null)
                         .WithMany()
                         .HasForeignKey("EventsId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("QDR_Server.Models.Event", b =>
+            modelBuilder.Entity("QDR_Server.Data.Models.Event", b =>
                 {
-                    b.HasOne("QDR_Server.Models.Organization", "Organization")
+                    b.HasOne("QDR_Server.Data.Models.Organization", "Organization")
                         .WithMany("Events")
                         .HasForeignKey("OrganizationID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -214,15 +219,15 @@ namespace QDR_Server.Migrations
                     b.Navigation("Organization");
                 });
 
-            modelBuilder.Entity("QDR_Server.Models.UserOrganization", b =>
+            modelBuilder.Entity("QDR_Server.Data.Models.UserOrganization", b =>
                 {
-                    b.HasOne("QDR_Server.Models.Organization", "Organization")
+                    b.HasOne("QDR_Server.Data.Models.Organization", "Organization")
                         .WithMany("UserOrganizations")
                         .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("QDR_Server.Models.User", "User")
+                    b.HasOne("QDR_Server.Data.Models.User", "User")
                         .WithMany("UserOrganizations")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -233,14 +238,14 @@ namespace QDR_Server.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("QDR_Server.Models.Organization", b =>
+            modelBuilder.Entity("QDR_Server.Data.Models.Organization", b =>
                 {
                     b.Navigation("Events");
 
                     b.Navigation("UserOrganizations");
                 });
 
-            modelBuilder.Entity("QDR_Server.Models.User", b =>
+            modelBuilder.Entity("QDR_Server.Data.Models.User", b =>
                 {
                     b.Navigation("UserOrganizations");
                 });

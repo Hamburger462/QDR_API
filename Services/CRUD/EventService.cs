@@ -17,18 +17,33 @@ namespace QDR_Server.Services.CRUD
     }
     public class EventService(AppDbContext context)
     {
-        public async Task<(List<EventDTO>?, EventOperationStatus)> GetAllEvents()
+        public async Task<(List<EventDTO>?, EventOperationStatus)> GetAllEvents(string? userId)
         {
-            var result = await context.Events.Select(e => new EventDTO { 
-                Name = e.Name, 
-                Description = e.Description, 
-                Date = e.Date, 
-                Location = e.Location})
-                .ToListAsync();
-            if (result.Count == 0) {
-                return (null, EventOperationStatus.EventNotFound);
+            var query = context.Events.AsQueryable();
+
+            if (Guid.TryParse(userId, out var userGuid))
+            {
+                query = query.Where(e =>
+                    e.Visibility == VisibilityLevels.Public ||
+                    (e.Visibility == VisibilityLevels.MembersOnly &&
+                     context.UserOrganizations.Any(uo =>
+                         uo.UserId == userGuid && uo.OrganizationId == e.OrganizationID)));
             }
-            
+            else
+            {
+                query = query.Where(e => e.Visibility == VisibilityLevels.Public);
+            }
+
+            var result = await query
+                .Select(e => new EventDTO
+                {
+                    Name = e.Name,
+                    Description = e.Description,
+                    Date = e.Date,
+                    Location = e.Location
+                })
+                .ToListAsync();
+
             return (result, EventOperationStatus.Success);
         }
 
@@ -47,19 +62,14 @@ namespace QDR_Server.Services.CRUD
             return (result, EventOperationStatus.Success);
         }
 
-        public async Task<EventOperationStatus> CreateEvent(CreateEventDTO dto, string UserID)
+        public async Task<EventOperationStatus> CreateEvent(CreateEventDTO dto, string userID)
         {
             var orgExists = await context.Organizations.AnyAsync(o => o.Id == dto.OrganizationID);
             if (!orgExists) return EventOperationStatus.OrganizationNotFound;
-            if (Guid.TryParse(UserID, out var result))
+            if (Guid.TryParse(userID, out var result))
             {
-                var userPosition = await context.UserOrganizations.FirstOrDefaultAsync(uo => uo.UserId == result && uo.OrganizationId == dto.OrganizationID);
-                if (userPosition == null) {
-                    return EventOperationStatus.UserNotFound;
-                }
-                if (!OrganizationPositionService.Has(userPosition.Position, OrganizationPermissions.CreateEvent)){
-                    return EventOperationStatus.NotEnoughPermissions;
-                }
+                var permStatus = await IsEnoughPerms(result, dto.OrganizationID, OrganizationPermissions.CreateEvent);
+                if (permStatus != EventOperationStatus.Success) return permStatus;
             }
             
 
@@ -78,37 +88,55 @@ namespace QDR_Server.Services.CRUD
             return EventOperationStatus.Success;
         }
 
-        public async Task<EventOperationStatus> UpdateEvent(Guid id, UpdateEventDTO dto)
+        public async Task<EventOperationStatus> UpdateEvent(Guid id, UpdateEventDTO dto, string userId)
         {
             var eventEntity = await context.Events.FindAsync(id);
             if (eventEntity is null)
                 return EventOperationStatus.EventNotFound;
+
+            if (Guid.TryParse(userId, out var result))
+            {
+                var permStatus = await IsEnoughPerms(result, eventEntity.OrganizationID, OrganizationPermissions.EditEvent);
+                if (permStatus != EventOperationStatus.Success) return permStatus;
+            }
 
             eventEntity.Name = dto.Name ?? eventEntity.Name;
             eventEntity.Description = dto.Description ?? eventEntity.Description;
             eventEntity.Date = dto.Date ?? eventEntity.Date;
             eventEntity.Location = dto.Location ?? eventEntity.Location;
 
-            if (dto.OrganizationID is not null)
-            {
-                var orgExists = await context.Organizations.AnyAsync(o => o.Id == dto.OrganizationID);
-                if (!orgExists)
-                    return EventOperationStatus.OrganizationNotFound;   // ← now actually reported
-
-                eventEntity.OrganizationID = dto.OrganizationID.Value;
-            }
-
             await context.SaveChangesAsync();
             return EventOperationStatus.Success;
         }
 
-        public async Task<EventOperationStatus> DeleteEvent(Guid id)
+        public async Task<EventOperationStatus> DeleteEvent(Guid id, string userId)
         {
             var eventObj = await context.Events.FindAsync(id);
             if (eventObj is null) return EventOperationStatus.EventNotFound;
 
+            if (Guid.TryParse(userId, out var result))
+            {
+                var permStatus = await IsEnoughPerms(result, eventObj.OrganizationID, OrganizationPermissions.DeleteEvent);
+                if (permStatus != EventOperationStatus.Success) return permStatus;
+            }
+
             context.Events.Remove(eventObj);
             await context.SaveChangesAsync();
+
+            return EventOperationStatus.Success;
+        }
+
+        private async Task<EventOperationStatus> IsEnoughPerms(Guid userId, Guid organizationId, string action)
+        {
+            var userPosition = await context.UserOrganizations.FirstOrDefaultAsync(uo => uo.UserId == userId && uo.OrganizationId == organizationId);
+            if (userPosition == null)
+            {
+                return EventOperationStatus.UserNotFound;
+            }
+            if (!OrganizationPositionService.Has(userPosition.Position, action))
+            {
+                return EventOperationStatus.NotEnoughPermissions;
+            }
 
             return EventOperationStatus.Success;
         }
