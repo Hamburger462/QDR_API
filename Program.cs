@@ -19,8 +19,7 @@ namespace QDR_Server
 
             builder.Services.AddCRUD();
 
-            builder.Services.AddDbContext<AppDbContext>(options =>
-            options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+            builder.Services.AddDb(builder.Configuration);
 
             builder.Services.AddJwtAuth(builder.Configuration);
 
