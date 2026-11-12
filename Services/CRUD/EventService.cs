@@ -47,15 +47,24 @@ namespace QDR_Server.Services.CRUD
             return (result, EventOperationStatus.Success);
         }
 
-        public async Task<(EventDTO?, EventOperationStatus)> GetEventById(Guid id)
+        public async Task<(EventDTO?, EventOperationStatus)> GetEventById(Guid id, string? userId)
         {
-            var result = await context.Events.Where(e => e.Id == id).Select(e => new EventDTO
+            var query = context.Events.Where(e => e.Id == id).AsQueryable();
+
+            if(Guid.TryParse(userId, out var userGuid))
             {
-                Name = e.Name,
-                Description = e.Description,
-                Date = e.Date,
-                Location = e.Location
-            }).FirstOrDefaultAsync();
+                query = query.Where(e => e.Visibility == VisibilityLevels.Public || 
+                (e.Visibility == VisibilityLevels.MembersOnly &&
+                context.UserOrganizations.Any(uo => uo.UserId == userGuid && uo.OrganizationId == id)));
+            }
+                
+            var result = await query.Select(e => new EventDTO
+                {
+                    Name = e.Name,
+                    Description = e.Description,
+                    Date = e.Date,
+                    Location = e.Location
+                }).FirstOrDefaultAsync();
             if (result == null) {
                 return (null, EventOperationStatus.EventNotFound);
             }

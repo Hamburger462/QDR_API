@@ -1,7 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
+
 using QDR_Server.Data;
 using QDR_Server.Data.DTO;
 using QDR_Server.Data.Models;
+using QDR_Server.Data.Service;
+using QDR_Server.Services.Paging;
 
 namespace QDR_Server.Services.CRUD
 {
@@ -12,7 +15,7 @@ namespace QDR_Server.Services.CRUD
     public class OrganizationService(AppDbContext context)
     {
         // Get all organizations
-        public async Task<(List<OrganizationDTO>?, OrgOperationStatus)> GetAllOrgs()
+        public async Task<(PagedResult<OrganizationDTO>?, OrgOperationStatus)> GetAllOrgs(int page = 0, int size = 10)
         {
             var orgs = await context.Organizations.Select(
                 o => new OrganizationDTO { 
@@ -22,9 +25,10 @@ namespace QDR_Server.Services.CRUD
                     Description = o.Description,
                     isVerified = o.IsVerified,
                 })
+                .Paginate(page, size)
                 .ToListAsync();
             if (orgs.Count == 0) return (null, OrgOperationStatus.OrganizationNotFound);
-            return (orgs, OrgOperationStatus.Success);
+            return (new PagedResult<OrganizationDTO>(orgs, page, size), OrgOperationStatus.Success);
         }
         // Get single organization by id
         public async Task<(OrganizationDTO?, OrgOperationStatus)> GetOrgById(Guid id)

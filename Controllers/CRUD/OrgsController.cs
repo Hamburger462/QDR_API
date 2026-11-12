@@ -7,11 +7,11 @@ namespace QDR_Server.Controllers.CRUD{
     [ApiController]
     public class OrgsController(OrganizationService orgService) : ControllerBase
     {
-        // GET: api/<UsersController>
+        // GET: api/<OrgsController>
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<OrganizationDTO>>> GetAll()
+        public async Task<ActionResult<IEnumerable<OrganizationDTO>>> GetAll(int? page, int? size)
         {
-            var (orgs, status) = await orgService.GetAllOrgs();
+            var (orgs, status) = await orgService.GetAllOrgs(page ?? 0, size ?? 10);
             switch (status)
             {
                 case OrgOperationStatus.OrganizationNotFound:
@@ -23,7 +23,7 @@ namespace QDR_Server.Controllers.CRUD{
             }
         }
 
-        // GET api/<UsersController>/5
+        // GET api/<OrgsController>/5
         [HttpGet("{id}")]
         public async Task<ActionResult<UserDTO>> GetById(Guid id)
         {
@@ -39,7 +39,7 @@ namespace QDR_Server.Controllers.CRUD{
             }
         }
 
-        // POST api/<UsersController>
+        // POST api/<OrgsController>
         [HttpPost]
         public async Task<ActionResult> Create([FromBody] CreateOrgDTO dto)
         {
@@ -55,7 +55,7 @@ namespace QDR_Server.Controllers.CRUD{
             }
         }
 
-        // PUT api/<UsersController>/5
+        // PUT api/<OrgsController>/5
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateOrgDTO dto)
         {
@@ -72,7 +72,7 @@ namespace QDR_Server.Controllers.CRUD{
             }
         }
 
-        // DELETE api/<UsersController>/5
+        // DELETE api/<OrgsController>/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {

@@ -18,7 +18,13 @@ namespace QDR_Server.Controllers.CRUD
         [HttpGet]
         public async Task<ActionResult<List<EventDTO>>> GetAll()
         {
-            var (events, status) = await eventService.GetAllEvents();
+            var userId = GetUserId();
+            if (userId == null)
+            {
+                return NotFound();
+            }
+
+            var (events, status) = await eventService.GetAllEvents(userId);
             switch (status)
             {
                 case EventOperationStatus.EventNotFound:
@@ -34,7 +40,13 @@ namespace QDR_Server.Controllers.CRUD
         [HttpGet("{id}")]
         public async Task<ActionResult<EventDTO>> GetById(Guid id)
         {
-            var (events, status) = await eventService.GetEventById(id);
+            var userId = GetUserId();
+            if (userId == null)
+            {
+                return NotFound();
+            }
+
+            var (events, status) = await eventService.GetEventById(id, userId);
             switch (status)
             {
                 case EventOperationStatus.EventNotFound:
