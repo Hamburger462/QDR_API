@@ -2,6 +2,7 @@
 using QDR_Server.Data;
 using QDR_Server.Data.DTO;
 using QDR_Server.Data.Models;
+using QDR_Server.Data.Service;
 using QDR_Server.Services.OrgPermissions;
 
 namespace QDR_Server.Services.CRUD
@@ -17,7 +18,7 @@ namespace QDR_Server.Services.CRUD
     }
     public class EventService(AppDbContext context)
     {
-        public async Task<(List<EventDTO>?, EventOperationStatus)> GetAllEvents(string? userId)
+        public async Task<(PagedResult<EventDTO>?, EventOperationStatus)> GetAllEvents(string? userId, Guid? cursorId, int size = 10)
         {
             var query = context.Events.AsQueryable();
 
@@ -34,17 +35,46 @@ namespace QDR_Server.Services.CRUD
                 query = query.Where(e => e.Visibility == VisibilityLevels.Public);
             }
 
-            var result = await query
+            // cursor filter
+            if (cursorId != null)
+            {
+                var cursor = await context.Events
+                    .Where(e => e.Id == cursorId)
+                    .Select(e => new { e.Id, e.CreatedAt })
+                    .FirstOrDefaultAsync();
+
+                if (cursor == null) return (null, EventOperationStatus.EventNotFound);
+
+                query = query.Where(e =>
+                    e.CreatedAt < cursor.CreatedAt ||
+                    (e.CreatedAt == cursor.CreatedAt && e.Id.CompareTo(cursor.Id) < 0));
+            }
+
+            var events = await query
+                .OrderByDescending(e => e.CreatedAt)
+                .ThenByDescending(e => e.Id)
                 .Select(e => new EventDTO
                 {
+                    Id = e.Id,
                     Name = e.Name,
                     Description = e.Description,
                     Date = e.Date,
-                    Location = e.Location
+                    Location = e.Location,
+                    CreatedAt = e.CreatedAt,
                 })
+                .Take(size + 1)
                 .ToListAsync();
 
-            return (result, EventOperationStatus.Success);
+            var hasMore = events.Count > size;
+            if (hasMore) events.RemoveAt(events.Count - 1);
+
+            if(events.Count == 0)
+            {
+                return (null, EventOperationStatus.EventNotFound);
+            }
+
+            return (new PagedResult<EventDTO>(events, events.Last().Id, hasMore),
+                    EventOperationStatus.Success);
         }
 
         public async Task<(EventDTO?, EventOperationStatus)> GetEventById(Guid id, string? userId)
@@ -63,7 +93,8 @@ namespace QDR_Server.Services.CRUD
                     Name = e.Name,
                     Description = e.Description,
                     Date = e.Date,
-                    Location = e.Location
+                    Location = e.Location,
+                    CreatedAt = e.CreatedAt,
                 }).FirstOrDefaultAsync();
             if (result == null) {
                 return (null, EventOperationStatus.EventNotFound);

@@ -16,7 +16,7 @@ namespace QDR_Server.Controllers.CRUD
     {
         // GET: api/<EventsController>
         [HttpGet]
-        public async Task<ActionResult<List<EventDTO>>> GetAll()
+        public async Task<ActionResult<List<EventDTO>>> GetAll(int page, int size)
         {
             var userId = GetUserId();
             if (userId == null)
@@ -24,7 +24,7 @@ namespace QDR_Server.Controllers.CRUD
                 return NotFound();
             }
 
-            var (events, status) = await eventService.GetAllEvents(userId);
+            var (events, status) = await eventService.GetAllEvents(userId, page, size);
             switch (status)
             {
                 case EventOperationStatus.EventNotFound:

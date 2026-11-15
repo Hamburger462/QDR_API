@@ -4,7 +4,6 @@ using QDR_Server.Data;
 using QDR_Server.Data.DTO;
 using QDR_Server.Data.Models;
 using QDR_Server.Data.Service;
-using QDR_Server.Services.Paging;
 
 namespace QDR_Server.Services.CRUD
 {
@@ -15,21 +14,47 @@ namespace QDR_Server.Services.CRUD
     public class OrganizationService(AppDbContext context)
     {
         // Get all organizations
-        public async Task<(PagedResult<OrganizationDTO>?, OrgOperationStatus)> GetAllOrgs(int page = 0, int size = 10)
+        public async Task<(PagedResult<OrganizationDTO>?, OrgOperationStatus)> GetAllOrgs(Guid? cursorId, int size = 10)
         {
-            var orgs = await context.Organizations.Select(
-                o => new OrganizationDTO { 
+            var query = context.Organizations.AsQueryable();
+
+            if (cursorId != null)
+            {
+                var cursor = await context.Organizations
+                    .Where(o => o.Id == cursorId)
+                    .Select(o => new { o.Id, o.Name })
+                    .FirstOrDefaultAsync();
+
+                if (cursor == null) return (null, OrgOperationStatus.OrganizationNotFound);
+
+                query = query.Where(o =>
+                    string.Compare(o.Name, cursor.Name) > 0 ||
+                    (o.Name == cursor.Name && o.Id.CompareTo(cursor.Id) > 0));
+            }
+
+            var orgs = await query
+                .OrderBy(o => o.Name)
+                .ThenBy(o => o.Id)
+                .Select(o => new OrganizationDTO
+                {
                     Id = o.Id,
                     Name = o.Name,
                     Email = o.Email,
                     Description = o.Description,
                     isVerified = o.IsVerified,
                 })
-                .Paginate(page, size)
+                .Take(size + 1)
                 .ToListAsync();
+
             if (orgs.Count == 0) return (null, OrgOperationStatus.OrganizationNotFound);
-            return (new PagedResult<OrganizationDTO>(orgs, page, size), OrgOperationStatus.Success);
+
+            var hasMore = orgs.Count > size;
+            if (hasMore) orgs.RemoveAt(orgs.Count - 1);
+
+            return (new PagedResult<OrganizationDTO>(orgs, orgs.Last().Id, hasMore),
+                    OrgOperationStatus.Success);
         }
+
         // Get single organization by id
         public async Task<(OrganizationDTO?, OrgOperationStatus)> GetOrgById(Guid id)
         {
