@@ -1,8 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+
 using QDR_Server.Services.CRUD;
 using QDR_Server.Services.Token;
 using QDR_Server.Data.DTO;
+using QDR_Server.Data.Response;
+
 
 
 namespace QDR_Server.Controllers
@@ -15,14 +18,13 @@ namespace QDR_Server.Controllers
         [HttpPost("register")]
         public async Task<ActionResult> RegisterUser([FromBody] CreateUserDTO registerData)
         {
-            var (result, user) = await userService.CreateUser(registerData);
+            var (user, result) = await userService.CreateUser(registerData);
 
             if (result != UserOperationStatus.Success || user is null)
             {
                 return result switch
                 {
                     UserOperationStatus.EmailTaken => Conflict("Email already in use."),
-                    UserOperationStatus.OrganizationNotFound => BadRequest("One or more organizations do not exist."),
                     _ => BadRequest()
                 };
             }
