@@ -1,35 +1,35 @@
 ﻿using Microsoft.EntityFrameworkCore;
-
 using QDR_Server.Data;
 using QDR_Server.Data.DTO;
 using QDR_Server.Data.Models;
+using QDR_Server.Data.Response;
 using QDR_Server.Data.Service;
+using QDR_Server.Services.OrgPermissions;
 
 namespace QDR_Server.Services.CRUD
 {
-    public enum OrgOperationStatus
-    {
-        Success, Failure, OrganizationNotFound, UsersNotFound
-    }
     public class OrganizationService(AppDbContext context)
     {
         // Get all organizations
-        public async Task<(PagedResult<OrganizationDTO>?, OrgOperationStatus)> GetAllOrgs(Guid? cursorId, int size = 10)
+        public async Task<(PagedResult<OrganizationDTO>?, OrgOperationStatus)> GetAllOrgs(string? cursorId, int size = 10)
         {
             var query = context.Organizations.AsQueryable();
 
-            if (cursorId != null)
+            if (Guid.TryParse(cursorId, out var orgId))
             {
-                var cursor = await context.Organizations
-                    .Where(o => o.Id == cursorId)
-                    .Select(o => new { o.Id, o.Name })
-                    .FirstOrDefaultAsync();
+                if (cursorId != null)
+                {
+                    var cursor = await context.Organizations
+                        .Where(o => o.Id == orgId)
+                        .Select(o => new { o.Id, o.Name })
+                        .FirstOrDefaultAsync();
 
-                if (cursor == null) return (null, OrgOperationStatus.OrganizationNotFound);
+                    if (cursor == null) return (null, OrgOperationStatus.OrganizationNotFound);
 
-                query = query.Where(o =>
-                    string.Compare(o.Name, cursor.Name) > 0 ||
-                    (o.Name == cursor.Name && o.Id.CompareTo(cursor.Id) > 0));
+                    query = query.Where(o =>
+                        string.Compare(o.Name, cursor.Name) > 0 ||
+                        (o.Name == cursor.Name && o.Id.CompareTo(cursor.Id) > 0));
+                }
             }
 
             var orgs = await query
@@ -84,11 +84,17 @@ namespace QDR_Server.Services.CRUD
             return OrgOperationStatus.Success;
         }
         // Update an organization instance by id
-        public async Task<OrgOperationStatus> UpdateOrg(Guid id, UpdateOrgDTO dto)
+        public async Task<OrgOperationStatus> UpdateOrg(Guid id, UpdateOrgDTO dto, CurrentUserDTO currentUser)
         {
             var org = await context.Organizations.FirstOrDefaultAsync(o => o.Id == id);
             if (org == null) return OrgOperationStatus.OrganizationNotFound;
-            
+
+            if (Guid.TryParse(currentUser.Id, out var result))
+            {
+                var permStatus = await OrganizationPositionService.IsEnoughPerms(context, result, org.Id, OrganizationPermissions.EditEvent);
+                if (permStatus != OperationStatus.Success) return OrgOperationStatus.Failure;
+            }
+
             org.Name = dto.Name ?? org.Name;
             org.Email = dto.Email ?? org.Email;
             org.Description = dto.Description ?? org.Description;
@@ -96,10 +102,17 @@ namespace QDR_Server.Services.CRUD
             return OrgOperationStatus.Success;
         }
         // Delete an organization instance by id
-        public async Task<OrgOperationStatus> DeleteOrg(Guid id)
+        public async Task<OrgOperationStatus> DeleteOrg(Guid id, CurrentUserDTO currentUser)
         {
             var org = await context.Organizations.FirstOrDefaultAsync(o => o.Id == id);
             if(org == null) return OrgOperationStatus.OrganizationNotFound;
+
+            if (Guid.TryParse(currentUser.Id, out var result))
+            {
+                var permStatus = await OrganizationPositionService.IsEnoughPerms(context, result, org.Id, OrganizationPermissions.EditEvent);
+                if (permStatus != OperationStatus.Success) return OrgOperationStatus.Failure;
+            }
+
             context.Organizations.Remove(org);
             await context.SaveChangesAsync();
             return OrgOperationStatus.Success;

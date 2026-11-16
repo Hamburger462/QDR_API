@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+
 using QDR_Server.Data.DTO;
+using QDR_Server.Data.Response;
+using QDR_Server.Services.Authorization;
 using QDR_Server.Services.CRUD;
 
 namespace QDR_Server.Controllers.CRUD{
@@ -9,13 +12,13 @@ namespace QDR_Server.Controllers.CRUD{
     {
         // GET: api/<OrgsController>
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<OrganizationDTO>>> GetAll(int? page, int? size)
+        public async Task<ActionResult<IEnumerable<OrganizationDTO>>> GetAll(string? cursorId)
         {
-            var (orgs, status) = await orgService.GetAllOrgs(page ?? 0, size ?? 10);
+            var (orgs, status) = await orgService.GetAllOrgs(cursorId);
             switch (status)
             {
                 case OrgOperationStatus.OrganizationNotFound:
-                    return NotFound();
+                    return Ok(new OrganizationDTO[] { });
                 case OrgOperationStatus.Success:
                     return Ok(orgs);
                 default:
@@ -59,7 +62,10 @@ namespace QDR_Server.Controllers.CRUD{
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateOrgDTO dto)
         {
-            var status = await orgService.UpdateOrg(id, dto);
+            var user = this.GetUserCred();
+            if (user == null) return Unauthorized();
+
+            var status = await orgService.UpdateOrg(id, dto, user);
 
             switch (status)
             {
@@ -76,7 +82,11 @@ namespace QDR_Server.Controllers.CRUD{
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {
-            var status = await orgService.DeleteOrg(id);
+            var user = this.GetUserCred();
+            if (user == null) return Unauthorized();
+
+            var status = await orgService.DeleteOrg(id, user);
+
             switch (status) {
                 case OrgOperationStatus.Success:
                     return Ok();

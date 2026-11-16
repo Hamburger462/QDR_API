@@ -1,10 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.JsonWebTokens;
+
 using QDR_Server.Data.DTO;
-using QDR_Server.Data.ResponseMessages;
+using QDR_Server.Data.Response;
 using QDR_Server.Services.CRUD;
-using System.Security.Claims;
+using QDR_Server.Services.Authorization;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
@@ -16,19 +16,15 @@ namespace QDR_Server.Controllers.CRUD
     {
         // GET: api/<EventsController>
         [HttpGet]
-        public async Task<ActionResult<List<EventDTO>>> GetAll(int page, int size)
+        public async Task<ActionResult<List<EventDTO>>> GetAll(string? cursorId)
         {
-            var userId = GetUserId();
-            if (userId == null)
-            {
-                return NotFound();
-            }
+            var userCred = this.GetUserCred();
 
-            var (events, status) = await eventService.GetAllEvents(userId, page, size);
+            var (events, status) = await eventService.GetAllEvents(userCred, cursorId);
             switch (status)
             {
                 case EventOperationStatus.EventNotFound:
-                    return NotFound(new ResponseMessage("User not found"));
+                    return Ok(new EventDTO[] {});
                 case EventOperationStatus.Success:
                     return Ok(events);
                 default:
@@ -40,13 +36,9 @@ namespace QDR_Server.Controllers.CRUD
         [HttpGet("{id}")]
         public async Task<ActionResult<EventDTO>> GetById(Guid id)
         {
-            var userId = GetUserId();
-            if (userId == null)
-            {
-                return NotFound();
-            }
+            var userCred = this.GetUserCred();
 
-            var (events, status) = await eventService.GetEventById(id, userId);
+            var (events, status) = await eventService.GetEventById(id, userCred);
             switch (status)
             {
                 case EventOperationStatus.EventNotFound:
@@ -63,13 +55,13 @@ namespace QDR_Server.Controllers.CRUD
         [HttpPost]
         public async Task<ActionResult> Create([FromBody] CreateEventDTO dto)
         {
-            var userId = GetUserId();
-            if (userId == null)
+            var userCred = this.GetUserCred();
+            if (userCred == null)
             {
                 return NotFound();
             }
 
-            var status = await eventService.CreateEvent(dto, userId);
+            var status = await eventService.CreateEvent(dto, userCred);
             switch (status)
             {
                 case EventOperationStatus.OrganizationNotFound:
@@ -86,13 +78,10 @@ namespace QDR_Server.Controllers.CRUD
         [HttpPut("{id}")]
         public async Task<ActionResult> Update(Guid id, [FromBody] UpdateEventDTO dto)
         {
-            var userId = GetUserId();
-            if (userId == null)
-            {
-                return NotFound();
-            }
+            var userCred = this.GetUserCred();
+            if (userCred == null) return NotFound();
 
-            var status = await eventService.UpdateEvent(id, dto, userId);
+            var status = await eventService.UpdateEvent(id, dto, userCred);
 
             switch (status)
             {
@@ -110,13 +99,10 @@ namespace QDR_Server.Controllers.CRUD
         [HttpDelete("{id}")]
         public async Task<ActionResult> Delete(Guid id)
         {
-            var userId = GetUserId();
-            if (userId == null)
-            {
-                return NotFound();
-            }
+            var userCred = this.GetUserCred();
+            if (userCred == null) return NotFound();
 
-            var status = await eventService.DeleteEvent(id, userId);
+            var status = await eventService.DeleteEvent(id, userCred);
             switch (status)
             {
                 case EventOperationStatus.EventNotFound:
@@ -126,13 +112,6 @@ namespace QDR_Server.Controllers.CRUD
                 default:
                     return BadRequest();
             }
-        }
-
-        private string? GetUserId()
-        {
-            var userId = User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-            if (userId == null) return null;
-            return userId;
         }
     }
 }

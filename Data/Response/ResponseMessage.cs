@@ -1,4 +1,4 @@
-﻿namespace QDR_Server.Data.ResponseMessages
+﻿namespace QDR_Server.Data.Response
 {
     public class ResponseMessage
     {

@@ -3,37 +3,31 @@ using QDR_Server.Data;
 using QDR_Server.Data.DTO;
 using QDR_Server.Data.Models;
 using QDR_Server.Data.Service;
-using QDR_Server.Services.Paging;
+using QDR_Server.Data.Response;
 
 namespace QDR_Server.Services.CRUD
 {
-    // Status codes
-    public enum UserOperationStatus
-    {
-        Success,
-        UserNotFound,
-        EmailTaken,
-        OrganizationNotFound
-    }
-
     public class UserService(AppDbContext context, OrganizationService organizationService)
     {
-        public async Task<(PagedResult<UserDTO>?, UserOperationStatus)> GetAllUsers(Guid? cursorId, int size = 10)
+        public async Task<(PagedResult<UserDTO>?, UserOperationStatus)> GetAllUsers(string? cursorId, int size = 10)
         {
             var query = context.Users.AsQueryable();
 
-            if (cursorId != null)
+            if (Guid.TryParse(cursorId, out var userId))
             {
-                var cursor = await context.Users
-                    .Where(u => u.Id == cursorId)
-                    .Select(u => new { u.Id, u.CreatedAt })
-                    .FirstOrDefaultAsync();
+                if (cursorId != null)
+                {
+                    var cursor = await context.Users
+                        .Where(u => u.Id == userId)
+                        .Select(u => new { u.Id, u.CreatedAt })
+                        .FirstOrDefaultAsync();
 
-                if (cursor == null) return (null, UserOperationStatus.UserNotFound);
+                    if (cursor == null) return (null, UserOperationStatus.UserNotFound);
 
-                query = query.Where(u =>
-                    u.CreatedAt < cursor.CreatedAt ||
-                    (u.CreatedAt == cursor.CreatedAt && u.Id.CompareTo(cursor.Id) < 0));
+                    query = query.Where(u =>
+                        u.CreatedAt < cursor.CreatedAt ||
+                        (u.CreatedAt == cursor.CreatedAt && u.Id.CompareTo(cursor.Id) < 0));
+                }
             }
 
             var users = await query
@@ -77,11 +71,11 @@ namespace QDR_Server.Services.CRUD
             return await context.Users.FirstOrDefaultAsync(u => u.Email == email);
         }
 
-        public async Task<(UserOperationStatus, User? User)> CreateUser(CreateUserDTO dto)
+        public async Task<(User? User, UserOperationStatus)> CreateUser(CreateUserDTO dto)
         {
             var emailTaken = await context.Users.AnyAsync(u => u.Email == dto.Email);
             if (emailTaken)
-                return (UserOperationStatus.EmailTaken, null);
+                return (null, UserOperationStatus.EmailTaken);
 
             var org = organizationService.CreateDefaultOrg(dto.Username, dto.Email);
 
@@ -104,11 +98,15 @@ namespace QDR_Server.Services.CRUD
             context.Users.Add(user);
             await context.SaveChangesAsync();
 
-            return (UserOperationStatus.Success, user);
+            return (user, UserOperationStatus.Success);
         }
 
-        public async Task<UserOperationStatus> UpdateUser(Guid id, UpdateUserDTO dto)
+        public async Task<UserOperationStatus> UpdateUser(Guid id, UpdateUserDTO dto, CurrentUserDTO currentUser)
         {
+            if (Guid.TryParse(currentUser.Id, out var authUserId))
+            {
+                if (authUserId != id) return UserOperationStatus.UserNotFound;
+            }
             var user = await context.Users
                 .FirstOrDefaultAsync(u => u.Id == id);
 
@@ -121,8 +119,7 @@ namespace QDR_Server.Services.CRUD
             if (dto.Email is not null)
             {
                 var emailTaken = await context.Users.AnyAsync(u => u.Email == dto.Email && u.Id != id);
-                if (emailTaken)
-                    return UserOperationStatus.EmailTaken;
+                if (emailTaken) return UserOperationStatus.EmailTaken;
 
                 user.Email = dto.Email;
             }
@@ -131,16 +128,19 @@ namespace QDR_Server.Services.CRUD
             return UserOperationStatus.Success;
         }
 
-        public async Task<UserOperationStatus> DeleteUser(Guid id)
+        public async Task<UserOperationStatus> DeleteUser(Guid id, CurrentUserDTO currentUser)
         {
+            if(Guid.TryParse(currentUser.Id, out var authUserId))
+            {
+                if (authUserId != id) return UserOperationStatus.UserNotFound;
+            }
             var user = await context.Users
                 .Include(u => u.UserOrganizations)
                 .ThenInclude(uo => uo.Organization)
                 .ThenInclude(o => o!.UserOrganizations)
                 .FirstOrDefaultAsync(u => u.Id == id);
 
-            if (user is null)
-            return UserOperationStatus.UserNotFound;
+            if (user is null) return UserOperationStatus.UserNotFound;
 
             var orgsToDelete = user.UserOrganizations
                 .Where(uo => uo.Position == OrganizationPosition.Owner)

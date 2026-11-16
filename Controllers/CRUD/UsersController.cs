@@ -1,9 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+
 using QDR_Server.Data.DTO;
+using QDR_Server.Data.Response;
 using QDR_Server.Services.CRUD;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
+using QDR_Server.Services.Authorization;
 
 namespace QDR_Server.Controllers.CRUD
 {
@@ -13,13 +14,13 @@ namespace QDR_Server.Controllers.CRUD
     {
         // GET: api/<UsersController>
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<UserDTO>>> GetAll()
+        public async Task<ActionResult<IEnumerable<UserDTO>>> GetAll(string? cursorId)
         {
-            var (users, status) = await userService.GetAllUsers();
+            var (users, status) = await userService.GetAllUsers(cursorId);
             switch (status)
             {
                 case UserOperationStatus.UserNotFound:
-                    return NotFound();
+                    return Ok(new UserDTO[] { });
                 case UserOperationStatus.Success:
                     return Ok(users);
                 default:
@@ -47,14 +48,13 @@ namespace QDR_Server.Controllers.CRUD
         [HttpPost]
         public async Task<ActionResult<UserDTO>> Create([FromBody] CreateUserDTO dto)
         {
-            var (result, user) = await userService.CreateUser(dto);
+            var (user, result) = await userService.CreateUser(dto);
 
             if (result != UserOperationStatus.Success || user is null)
             {
                 return result switch
                 {
                     UserOperationStatus.EmailTaken => Conflict("Email already in use."),
-                    UserOperationStatus.OrganizationNotFound => BadRequest("One or more organizations do not exist."),
                     _ => BadRequest()
                 };
             }
@@ -70,18 +70,20 @@ namespace QDR_Server.Controllers.CRUD
         }
 
         // PUT api/<UsersController>/5
+        [Authorize]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateUserDTO dto)
         {
-            var result = await userService.UpdateUser(id, dto);
+            var userCred = this.GetUserCred();
+            if (userCred == null) return NotFound();
+
+            var result = await userService.UpdateUser(id, dto, userCred);
 
             switch (result)
             {
                 case UserOperationStatus.UserNotFound:
                     return NotFound();
                 case UserOperationStatus.EmailTaken:
-                    return BadRequest();
-                case UserOperationStatus.OrganizationNotFound:
                     return BadRequest();
                 case UserOperationStatus.Success:
                     return Ok();
@@ -91,10 +93,14 @@ namespace QDR_Server.Controllers.CRUD
         }
 
         // DELETE api/<UsersController>/5
+        [Authorize]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {
-            var status = await userService.DeleteUser(id);
+            var userCred = this.GetUserCred();
+            if(userCred == null) return NotFound();
+
+            var status = await userService.DeleteUser(id, userCred);
             switch (status) {
                 case UserOperationStatus.UserNotFound:
                     return NotFound();
@@ -109,9 +115,9 @@ namespace QDR_Server.Controllers.CRUD
         [HttpGet("me")]
         public async Task<ActionResult<UserDTO>> GetCurrentUser()
         {
-            var userId = User.FindFirstValue("userId");
-            if(userId == null) return NotFound();
-            if(Guid.TryParse(userId, out var result))
+            var userCred = this.GetUserCred();
+            if(userCred == null) return NotFound();
+            if (Guid.TryParse(userCred.Id, out var result))
             {
                 var (user, status) = await userService.GetUserById(result);
                 return Ok(user);

@@ -1,4 +1,7 @@
-﻿using QDR_Server.Data.Models;
+﻿using Microsoft.EntityFrameworkCore;
+using QDR_Server.Data;
+using QDR_Server.Data.Models;
+using QDR_Server.Data.Response;
 
 namespace QDR_Server.Services.OrgPermissions
 {
@@ -37,5 +40,20 @@ namespace QDR_Server.Services.OrgPermissions
 
         public static IReadOnlyCollection<string> GetPermissions(OrganizationPosition position) =>
             Permissions.TryGetValue(position, out var perms) ? perms : [];
+
+        public static async Task<OperationStatus> IsEnoughPerms(AppDbContext context, Guid userId, Guid organizationId, string action)
+        {
+            var userPosition = await context.UserOrganizations.FirstOrDefaultAsync(uo => uo.UserId == userId && uo.OrganizationId == organizationId);
+            if (userPosition == null)
+            {
+                return OperationStatus.Unauthencicated;
+            }
+            if (!OrganizationPositionService.Has(userPosition.Position, action))
+            {
+                return OperationStatus.NotEnoughPermissions;
+            }
+
+            return OperationStatus.Success;
+        }
     }
 }
