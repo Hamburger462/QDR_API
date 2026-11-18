@@ -4,11 +4,13 @@ using QDR_Server.Data.DTO;
 using QDR_Server.Data.Response;
 using QDR_Server.Services.Authorization;
 using QDR_Server.Services.CRUD;
+using FluentValidation;
 
-namespace QDR_Server.Controllers.CRUD{
+namespace QDR_Server.Controllers.CRUD
+{
     [Route("api/[controller]")]
     [ApiController]
-    public class OrgsController(OrganizationService orgService) : ControllerBase
+    public class OrgsController(OrganizationService orgService, IValidator<CreateOrgDTO> createValid, IValidator<UpdateOrgDTO> updateValid) : ControllerBase
     {
         // GET: api/<OrgsController>
         [HttpGet]
@@ -32,7 +34,8 @@ namespace QDR_Server.Controllers.CRUD{
         {
             var (org, status) = await orgService.GetOrgById(id);
 
-            switch (status) {
+            switch (status)
+            {
                 case OrgOperationStatus.OrganizationNotFound:
                     return NotFound();
                 case OrgOperationStatus.Success:
@@ -46,6 +49,10 @@ namespace QDR_Server.Controllers.CRUD{
         [HttpPost]
         public async Task<ActionResult> Create([FromBody] CreateOrgDTO dto)
         {
+            var validResult = await createValid.ValidateAsync(dto);
+
+            if (!validResult.IsValid) return BadRequest(validResult.ToErrorResponse());
+
             var status = await orgService.CreateOrg(dto);
             switch (status)
             {
@@ -62,6 +69,10 @@ namespace QDR_Server.Controllers.CRUD{
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateOrgDTO dto)
         {
+            var validResult = await updateValid.ValidateAsync(dto);
+
+            if (!validResult.IsValid) return BadRequest(validResult.ToErrorResponse());
+
             var user = this.GetUserCred();
             if (user == null) return Unauthorized();
 
@@ -87,7 +98,8 @@ namespace QDR_Server.Controllers.CRUD{
 
             var status = await orgService.DeleteOrg(id, user);
 
-            switch (status) {
+            switch (status)
+            {
                 case OrgOperationStatus.Success:
                     return Ok();
                 default:

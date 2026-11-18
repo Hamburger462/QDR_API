@@ -5,6 +5,7 @@ using QDR_Server.Data.DTO;
 using QDR_Server.Data.Response;
 using QDR_Server.Services.CRUD;
 using QDR_Server.Services.Authorization;
+using FluentValidation;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
@@ -12,7 +13,7 @@ namespace QDR_Server.Controllers.CRUD
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class EventController(EventService eventService) : ControllerBase
+    public class EventController(EventService eventService, IValidator<CreateEventDTO> createValid, IValidator<UpdateEventDTO> updateValid) : ControllerBase
     {
         // GET: api/<EventsController>
         [HttpGet]
@@ -24,7 +25,7 @@ namespace QDR_Server.Controllers.CRUD
             switch (status)
             {
                 case EventOperationStatus.EventNotFound:
-                    return Ok(new EventDTO[] {});
+                    return Ok(new EventDTO[] { });
                 case EventOperationStatus.Success:
                     return Ok(events);
                 default:
@@ -55,6 +56,10 @@ namespace QDR_Server.Controllers.CRUD
         [HttpPost]
         public async Task<ActionResult> Create([FromBody] CreateEventDTO dto)
         {
+            var validResult = await createValid.ValidateAsync(dto);
+
+            if (!validResult.IsValid) return BadRequest(validResult.ToErrorResponse());
+
             var userCred = this.GetUserCred();
             if (userCred == null)
             {
@@ -78,6 +83,10 @@ namespace QDR_Server.Controllers.CRUD
         [HttpPut("{id}")]
         public async Task<ActionResult> Update(Guid id, [FromBody] UpdateEventDTO dto)
         {
+            var validResult = await updateValid.ValidateAsync(dto);
+
+            if (!validResult.IsValid) return BadRequest(validResult.ToErrorResponse());
+
             var userCred = this.GetUserCred();
             if (userCred == null) return NotFound();
 

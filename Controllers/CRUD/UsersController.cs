@@ -5,12 +5,13 @@ using QDR_Server.Data.DTO;
 using QDR_Server.Data.Response;
 using QDR_Server.Services.CRUD;
 using QDR_Server.Services.Authorization;
+using FluentValidation;
 
 namespace QDR_Server.Controllers.CRUD
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class UsersController(UserService userService) : ControllerBase
+    public class UsersController(UserService userService, IValidator<CreateUserDTO> createValid, IValidator<UpdateUserDTO> updateValid) : ControllerBase
     {
         // GET: api/<UsersController>
         [HttpGet]
@@ -34,7 +35,8 @@ namespace QDR_Server.Controllers.CRUD
         {
             var (user, status) = await userService.GetUserById(id);
 
-            switch (status) {
+            switch (status)
+            {
                 case UserOperationStatus.UserNotFound:
                     return NotFound();
                 case UserOperationStatus.Success:
@@ -46,8 +48,13 @@ namespace QDR_Server.Controllers.CRUD
 
         // POST api/<UsersController>
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<UserDTO>> Create([FromBody] CreateUserDTO dto)
         {
+            var validResult = await createValid.ValidateAsync(dto);
+
+            if (!validResult.IsValid) return BadRequest(validResult.ToErrorResponse());
+
             var (user, result) = await userService.CreateUser(dto);
 
             if (result != UserOperationStatus.Success || user is null)
@@ -74,6 +81,10 @@ namespace QDR_Server.Controllers.CRUD
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateUserDTO dto)
         {
+            var validResult = await updateValid.ValidateAsync(dto);
+
+            if (!validResult.IsValid) return BadRequest(validResult.ToErrorResponse());
+
             var userCred = this.GetUserCred();
             if (userCred == null) return NotFound();
 
@@ -98,10 +109,11 @@ namespace QDR_Server.Controllers.CRUD
         public async Task<IActionResult> Delete(Guid id)
         {
             var userCred = this.GetUserCred();
-            if(userCred == null) return NotFound();
+            if (userCred == null) return NotFound();
 
             var status = await userService.DeleteUser(id, userCred);
-            switch (status) {
+            switch (status)
+            {
                 case UserOperationStatus.UserNotFound:
                     return NotFound();
                 case UserOperationStatus.Success:
@@ -116,7 +128,7 @@ namespace QDR_Server.Controllers.CRUD
         public async Task<ActionResult<UserDTO>> GetCurrentUser()
         {
             var userCred = this.GetUserCred();
-            if(userCred == null) return NotFound();
+            if (userCred == null) return NotFound();
             if (Guid.TryParse(userCred.Id, out var result))
             {
                 var (user, status) = await userService.GetUserById(result);

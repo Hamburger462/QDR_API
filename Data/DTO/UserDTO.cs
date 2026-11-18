@@ -6,9 +6,8 @@
     string Email,
     string Role,
     bool IsVerified
-);
-
-    public class CreateUserDTO
+    );
+    public class CreateUserDTO : IAuthCred
     {
         public required string Username { get; set; }
         public required string Email { get; set; }

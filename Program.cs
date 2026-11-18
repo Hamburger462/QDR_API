@@ -27,6 +27,8 @@ namespace QDR_Server
 
             builder.Services.AddAppCors(builder.Configuration);
 
+            builder.Services.validatorDescription();
+
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.

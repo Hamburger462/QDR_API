@@ -1,11 +1,20 @@
 ﻿namespace QDR_Server.Data.DTO
 {
-    public class AuthDTO
+    public interface IAuthCred
     {
-        public class LoginDTO
-        {
-            public required string Email { get; set; }
-            public required string Password { get; set; }
-        }
+        string Email { get; set; }
+        string Password { get; set; }
+    }
+    public class LoginDTO : IAuthCred
+    {
+        public required string Email { get; set; }
+        public required string Password { get; set; }
+    }
+
+    public class RegisterDTO : IAuthCred
+    {
+        public required string Email { get; set; }
+        public required string Password { get; set; }
+        public required string Username { get; set; }
     }
 }
