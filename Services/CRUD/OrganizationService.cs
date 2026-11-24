@@ -58,7 +58,7 @@ namespace QDR_Server.Services.CRUD
         // Get single organization by id
         public async Task<(OrganizationDTO?, OrgOperationStatus)> GetOrgById(Guid id)
         {
-            var org = await context.Organizations.Select(o => 
+            var org = await context.Organizations.Select(o =>
             new OrganizationDTO
             {
                 Id = o.Id,
@@ -69,6 +69,27 @@ namespace QDR_Server.Services.CRUD
             }).FirstOrDefaultAsync();
             if (org == null) return (null, OrgOperationStatus.OrganizationNotFound);
             return (org, OrgOperationStatus.Success);
+        }
+        // Get the organizations a user belongs to, with the user's position in each
+        public async Task<List<UserOrganizationDTO>> GetUserOrgs(Guid userId)
+        {
+            return await context.UserOrganizations
+                .Where(uo => uo.UserId == userId)
+                .Join(context.Organizations,
+                    uo => uo.OrganizationId,
+                    o => o.Id,
+                    (uo, o) => new UserOrganizationDTO
+                    {
+                        Id = o.Id,
+                        Name = o.Name,
+                        Email = o.Email,
+                        Description = o.Description,
+                        isVerified = o.IsVerified,
+                        Position = uo.Position,
+                    })
+                .OrderBy(o => o.Name)
+                .ThenBy(o => o.Id)
+                .ToListAsync();
         }
         // Create an organization instance
         public async Task<OrgOperationStatus> CreateOrg(CreateOrgDTO dto)
@@ -105,7 +126,7 @@ namespace QDR_Server.Services.CRUD
         public async Task<OrgOperationStatus> DeleteOrg(Guid id, CurrentUserDTO currentUser)
         {
             var org = await context.Organizations.FirstOrDefaultAsync(o => o.Id == id);
-            if(org == null) return OrgOperationStatus.OrganizationNotFound;
+            if (org == null) return OrgOperationStatus.OrganizationNotFound;
 
             if (Guid.TryParse(currentUser.Id, out var result))
             {
@@ -121,7 +142,8 @@ namespace QDR_Server.Services.CRUD
         // Create a default user organization
         public Organization CreateDefaultOrg(string name, string email)
         {
-            return new Organization { 
+            return new Organization
+            {
                 Name = $"{name}'s Organization",
                 Email = email,
                 Description = ""

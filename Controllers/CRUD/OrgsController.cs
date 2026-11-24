@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 using QDR_Server.Data.DTO;
@@ -43,6 +44,20 @@ namespace QDR_Server.Controllers.CRUD
                 default:
                     return BadRequest();
             }
+        }
+
+        // GET api/<OrgsController>/me
+        [Authorize]
+        [HttpGet("me")]
+        public async Task<ActionResult<IEnumerable<UserOrganizationDTO>>> GetMyOrgs()
+        {
+            var userCred = this.GetUserCred();
+            if (userCred == null) return Unauthorized();
+
+            if (!Guid.TryParse(userCred.Id, out var userId)) return BadRequest();
+
+            var orgs = await orgService.GetUserOrgs(userId);
+            return Ok(orgs);
         }
 
         // POST api/<OrgsController>

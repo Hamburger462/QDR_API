@@ -1,11 +1,11 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 using QDR_Server.Data.DTO;
 using QDR_Server.Data.Response;
-using QDR_Server.Services.CRUD;
+using QDR_Server.Data.Service;
 using QDR_Server.Services.Authorization;
-using FluentValidation;
+using QDR_Server.Services.CRUD;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
@@ -13,7 +13,7 @@ namespace QDR_Server.Controllers.CRUD
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class EventController(EventService eventService, IValidator<CreateEventDTO> createValid, IValidator<UpdateEventDTO> updateValid) : ControllerBase
+    public class EventsController(EventService eventService, IValidator<CreateEventDTO> createValid, IValidator<UpdateEventDTO> updateValid) : ControllerBase
     {
         // GET: api/<EventsController>
         [HttpGet]
@@ -43,7 +43,31 @@ namespace QDR_Server.Controllers.CRUD
             switch (status)
             {
                 case EventOperationStatus.EventNotFound:
-                    return NotFound(new ResponseMessage("User not found"));
+                    return NotFound(new ResponseMessage("Event not found"));
+                case EventOperationStatus.Failure:
+                    return Unauthorized(new ResponseMessage("Only members of the organization can view this event"));
+                case EventOperationStatus.Success:
+                    return Ok(events);
+                default:
+                    return BadRequest();
+            }
+        }
+
+        // GET api/<EventsController>/organization/5
+        [HttpGet("organization/{organizationId}")]
+        public async Task<ActionResult<PagedResult<EventDTO>>> GetByOrganization(Guid organizationId, string? cursorId, int size = 20)
+        {
+            size = Math.Clamp(size, 1, 50);
+
+            var userCred = this.GetUserCred();
+
+            var (events, status) = await eventService.GetEventsByOrganization(organizationId, userCred, cursorId, size);
+            switch (status)
+            {
+                case EventOperationStatus.OrganizationNotFound:
+                    return NotFound(new ResponseMessage("Organization not found"));
+                case EventOperationStatus.EventNotFound:
+                    return Ok(new EventDTO[] { });
                 case EventOperationStatus.Success:
                     return Ok(events);
                 default:
